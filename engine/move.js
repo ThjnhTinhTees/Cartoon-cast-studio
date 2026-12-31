@@ -14,6 +14,15 @@ function goer({c,x,g,k,d=0,S=99,lift=32,fl=0,run=0,am=1,sq=0,...o}){const D=fl?-
  return{c,v:'side',fl,gy:g,hip:[x,g-165*k+(run*9+3)*k*am+62*k*sq-hop+bob],feet:F,hands:[1,-1].map(i=>ARM([-4+(30+16*run)*sw*i,14+(run?66*am:16*Math.max(0,sw*i))])),tilt:run*.13*am,head:[(4+run*5)*am+sw*2,Math.abs(sw)*3*run],face:'smile',...o}}
 // stand still with breathing
 const stand=({c,x,g,k,v='34',fl=0,sq=0,t=0,w=30,...o})=>({c,v,fl,st:1,gy:g,hip:[x,g-165*k+(62*sq+Math.sin(t*3+x)*1.6)*k],feet:v=='34'?[[x-w*k,g],[x+w*k,g]]:[[x+(fl?-14:14)*k,g],[x-(fl?-14:14)*k,g]],hands:v=='34'?[[-38,131],[36,131]]:[ARM([-3,14]),ARM([-6,14])],face:'smile',...o});
+// A held step in 3/4 view. side=-1 lifts the right side of the image.
+// k is the same character scale passed to man/rig. Override face, hands or shoes as needed.
+function stepPose({c,x,g,k,side=1,...o}){
+ const feet=[[x-33*k,g-32*k],[x+17*k,g]];
+ if(side<0){feet[0][0]=x+33*k;feet[1][0]=x-17*k;feet.reverse()}
+ return {c,v:'34',gy:g,hip:[x,g-150*k],feet,
+   rot:side>0?[-.38,0]:[0,.38],hands:[[-38,131],[36,131]],
+   face:'surprised',shoes:true,...o}
+}
 // many characters lit in one go (cheap)
 function crowd(Ps,k,y0,y1,{amb='#5a4a9a',am=.7,warm='255,226,180',wm=.45,dark=0,dc='#0a1c24',dir=1}={}){const T=b.getTransform();rr.setTransform(1,0,0,1,0,0);rr.clearRect(0,0,W,H);rr.save();rr.setTransform(T);for(const P of Ps)rig(rr,P,k);rr.restore();
  for(const c of[s,l]){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-out';c.drawImage(R_,0,0);c.restore()}
