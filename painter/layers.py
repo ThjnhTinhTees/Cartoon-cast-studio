@@ -47,6 +47,7 @@ def draw(role, view, R=200, specs=None):
     turn.ROLES.clear(); turn.ROLES.update(ROLES); turn.ROLES.update(specs or {})
     pz = poses.side_pose(role, "idle") if t == 1.0 else poses.front_pose(role, "idle")
     sp = dict(turn.ROLES[role]); sp["bodyw"] = sp.get("bodyw", 0.62) * (1 - 0.2 * t)
+    cv.cartoon_ink = bool(sp.get("cartoon_ink", False))
     pz["face"] = figure.EXPR["smirk"]; pz["front"] = stance.far_behind(pz)
     S.clear(); S.update(lay={}, cur="body", body=False); turn.TURN.update(t=t, d=1, back=False)
     try: figure.person(cv, ox, oy, R, sp, pz)

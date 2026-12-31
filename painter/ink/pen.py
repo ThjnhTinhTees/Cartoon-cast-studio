@@ -50,6 +50,9 @@ def part(pn, name):
 HEAD_WOB = [(4, 0.028, 3.1416), (3, 0.02, 1.5708), (5, 0.006, 0.9)]
 
 def head(pn, ry=1.04):
+    if getattr(pn.cv, 'cartoon_ink', False):
+        from ..cartoon import head as cartoon_head
+        return cartoon_head(pn, ry)
     wob = [tuple((float(v) for v in w_.split(':'))) for w_ in os.environ['INK_HEADWOB'].split(',')] if os.environ.get('INK_HEADWOB') else HEAD_WOB
     sil = ellipse(pn.ox, pn.oy, pn.R, pn.R * ry, n=160, wob=wob if vec.BRUSH else None)
     m = pn.cv.shape(sil, pn.radial('#fdf7f1', '#efe1d8', (-0.3, -0.35), 1.5), INK, pn.w(0.065))
