@@ -2,7 +2,8 @@
 // Jointed rig. Head and body are pictures, arms and legs are drawn live with two-bone joints. Origin at the hips.
 // draw one cast picture at its place; HEAD = blank head plus one hand-drawn face
 const DI=(c,n)=>{const i=IM[n],q=BOX[n];if(i&&q)c.drawImage(i,q[0]-380,q[1]-640,q[2],q[3])};
-const HEAD=(c,id,v,f)=>{DI(c,`${id}_${v}_h`);DI(c,`${id}_${v}_${f}`)};
+const FACE_ALIAS={surprised:'shock'};
+const HEAD=(c,id,v,f)=>{DI(c,`${id}_${v}_h`);DI(c,`${id}_${v}_${FACE_ALIAS[f]||f}`)};
 const INK='#1d1824',R_=GLX.mk(),rr=R_.getContext('2d'),Y_=GLX.mk(),yy=Y_.getContext('2d');
 // two-bone limb from A to B, each bone L long. B is pulled back when it is out of reach, so a limb never stretches
 function limb(c,A,B,L,dir,w0,w1){let dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy)||1;if(d>2*L){B=[A[0]+dx/d*2*L,A[1]+dy/d*2*L];dx=B[0]-A[0];dy=B[1]-A[1];d=2*L}
@@ -12,11 +13,26 @@ function limb(c,A,B,L,dir,w0,w1){let dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,d
 const ARM=([a,f])=>{const q=Math.PI/180,A=a*q,B=(a+Math.max(4,f))*q;return[73*(Math.sin(A)+Math.sin(B)),73*(Math.cos(A)+Math.cos(B))]};
 // shoulder, hip and neck points for one character and view
 const KIT=(c,v)=>{const m=CAST[c][v],w=m.w[1];return v=='side'?{sh:[[m.sh[0]-4,m.sh[1]-1],[m.sh[0],m.sh[1]]],hip:[[w*.27,-3],[-w*.2,-3]],nk:[0,m.chin-12]}:{sh:[[-w+5,m.sh[1]],[w-6,m.sh[1]]],hip:[[-w*.48,-4],[w*.5,-4]],nk:[0,m.chin-12]}};
+// Optional outlined shoes. Coordinates are in the same local space as the foot joint.
+function cartoonShoe(c,view,i,colors){
+ const flip=view==='side'?1:(i?1:-1);
+ c.save();c.scale(flip,1);c.lineWidth=3.2;c.lineJoin='round';c.lineCap='round';
+ c.strokeStyle=INK;c.fillStyle=colors.upper||'#a06c53';
+ c.beginPath();c.moveTo(-8,-5);c.quadraticCurveTo(0,-1,7,-5);
+ c.quadraticCurveTo(12,-1,21,1);c.quadraticCurveTo(28,3,27,8);
+ c.quadraticCurveTo(20,13,4,12);c.quadraticCurveTo(-8,11,-10,6);
+ c.closePath();c.fill();c.stroke();
+ c.fillStyle=colors.sole||'#e1b48a';c.beginPath();c.moveTo(-10,5);
+ c.quadraticCurveTo(7,12,27,6);c.lineTo(27,9);
+ c.quadraticCurveTo(12,16,-8,10);c.closePath();c.fill();c.stroke();
+ c.strokeStyle=colors.laces||'#714838';c.lineWidth=1.8;c.beginPath();
+ c.moveTo(7,0);c.lineTo(3,4);c.moveTo(12,1);c.lineTo(8,5);c.stroke();c.restore()
+}
 // P: {c,v:"34"|"side",fl,hip,tilt,ht,feet:[[x,y],[x,y]],hands (offset from shoulder) or hw (world position, for holding real props),head,face,loc}. loc:1 = feet and hands follow the body (flying, falling)
 function rig(c,P,k){if(P.fn)return P.fn(c,k);
  if(P.st&&P.v=='side'&&!P.loc&&P.feet&&Math.abs(P.feet[0][1]-P.feet[1][1])<4&&(P.feet[0][0]-P.feet[1][0])*(P.fl?-1:1)<0&&Math.abs(P.feet[0][0]-P.feet[1][0])<60*k)P={...P,feet:[P.feet[1],P.feet[0]]};const V=KIT(P.c,P.v),dir=P.fl?-1:1,T=P.tilt||0,cs=Math.cos(T),sn=Math.sin(T);c.save();c.translate(P.hip[0],P.hip[1]);c.scale(k*dir,k);
  const loc=f=>[(f[0]-P.hip[0])/k*dir,(f[1]-P.hip[1])/k],ro=p=>[p[0]*cs-p[1]*sn,p[0]*sn+p[1]*cs];
- const leg=i=>{{const h=V.hip[i],p=ro(h),u=ro([h[0]*.9,h[1]-26]);c.strokeStyle=INK;c.lineCap='round';c.lineWidth=11.5;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(u[0],u[1]);c.stroke()}const B=P.loc?ro(P.feet[i]):loc(P.feet[i]),q=P.v=='side'?(P.loc?ro([1,-.1]):[1,-.1]):[i?1:-1,0],e=limb(c,ro(V.hip[i]),[B[0],B[1]-3],82.6,q,11.5,8.5);if(c===rr&&window.GATE)gateLeg(P,i,ro(V.hip[i]),B,e,k,T);c.save();c.translate(e[0],e[1]);c.rotate((P.loc?T:0)+(P.rot?.[i]||0));c.fillStyle=INK;c.beginPath();c.ellipse(P.v=='side'?6:i?4:-4,2,15,6.2,0,0,7);c.fill();c.restore()};
+ const leg=i=>{{const h=V.hip[i],p=ro(h),u=ro([h[0]*.9,h[1]-26]);c.strokeStyle=INK;c.lineCap='round';c.lineWidth=11.5;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(u[0],u[1]);c.stroke()}const B=P.loc?ro(P.feet[i]):loc(P.feet[i]),q=P.v=='side'?(P.loc?ro([1,-.1]):[1,-.1]):[i?1:-1,0],e=limb(c,ro(V.hip[i]),[B[0],B[1]-3],82.6,q,11.5,8.5);if(c===rr&&window.GATE)gateLeg(P,i,ro(V.hip[i]),B,e,k,T);c.save();c.translate(e[0],e[1]);c.rotate((P.loc?T:0)+(P.rot?.[i]||0));if(P.shoes)cartoonShoe(c,P.v,i,P.shoes===true?{}:P.shoes);else{c.fillStyle=INK;c.beginPath();c.ellipse(P.v=='side'?6:i?4:-4,2,15,6.2,0,0,7);c.fill()}c.restore()};
  const arm=i=>{const S=ro(V.sh[i]),h=P.hw?.[i]?loc(P.hw[i]):(q=>[S[0]+q[0],S[1]+q[1]])(ro(P.hands[i])),e=limb(c,S,h,73,P.els?.[i]!==undefined?{s:P.els[i]}:P.v=='side'?1:{soft:[i?1:-1,1]},10,8.5);if(c===rr&&window.GATE)gateArm(P,i,S,h,e,k,!!P.hw?.[i],T);c.fillStyle=INK;c.beginPath();c.arc(e[0],e[1],11.5,0,7);c.fill()};
  if(!P.noL0)leg(0);if(P.v=='side'&&!P.noA0)arm(0);if(!P.noL1)leg(1);if(P.legs){c.restore();return}const hd=P.head||[0,0];
  c.save();c.rotate(T);DI(c,P.c+'_'+P.v+'_t');c.restore();if(P.v!='side')arm(0);if(!P.armTop)arm(1);
