@@ -30,7 +30,7 @@ def save(im, path, cx, hy):
     return [round((x0 - cx) / U + 380, 2), round((y0 - hy) / U + 640, 2), round((x1 - x0) / U, 2), round((y1 - y0) / U, 2)]
 
 
-def pictures(cid, v, L, J, O, F=os.path.join(HERE, "faces")):
+def pictures(cid, v, L, J, O, F=os.path.join(HERE, "faces"), cartoon=False):
     """layers -> webp files + the numbers the rig needs"""
     arr = lambda n: np.asarray(L[n].convert("RGBA")).astype(np.float32)
     body, head = arr("body"), arr("head"); out = os.path.join(O, cid); os.makedirs(out, exist_ok=True)
@@ -52,11 +52,17 @@ def pictures(cid, v, L, J, O, F=os.path.join(HERE, "faces")):
     if "hair_back" in L: full = np.asarray(Image.alpha_composite(L["hair_back"], L["head"])).astype(np.float32)
     box["h"] = save(full, f"{out}/{v}_h.webp", cx, hy)
     for e in FACES:
-        im = Image.open(f"{F}/{e}.png").convert("RGBA"); fw = w * {"34": .92, "side": .86}[v]; fh = int(fw * im.height / im.width)
+        if cartoon:
+            from painter.cartoon import make_face
+            im = make_face(e)
+        else:
+            im = Image.open(f"{F}/{e}.png").convert("RGBA")
+        fw = w * {"34": .92, "side": .86}[v]; fh = int(fw * im.height / im.width)
         fi = np.asarray(im.convert("RGBa").resize((int(fw * {"34": .88, "side": .78}[v]), fh), Image.LANCZOS).convert("RGBA")).astype(np.float32)
         ox, oy = int(x + w / 2 - fi.shape[1] / 2), int(y + h * .46 - 207 / 574 * fh); lay = np.zeros_like(head)
         X0, Y0, X1, Y1 = max(0, ox), max(0, oy), min(Wd, ox + fi.shape[1]), min(H, oy + fh); s = fi[Y0 - oy:Y1 - oy, X0 - ox:X1 - ox]
-        lay[Y0:Y1, X0:X1, :3] = np.where(s[..., :3].mean(2, keepdims=True) < 90, LINE, s[..., :3]); lay[Y0:Y1, X0:X1, 3] = s[..., 3] * sk[Y0:Y1, X0:X1]
+        ink = np.array([41, 34, 59], np.float32) if cartoon else LINE
+        lay[Y0:Y1, X0:X1, :3] = np.where(s[..., :3].mean(2, keepdims=True) < 90, ink, s[..., :3]); lay[Y0:Y1, X0:X1, 3] = s[..., 3] * sk[Y0:Y1, X0:X1]
         box[e] = save(lay, f"{out}/{v}_{e}.webp", cx, hy)
     m = dict(sh=q(*J["shoulder"]), w=[round((x0 - cx) / U), round((x1 - cx) / U)], chin=round((y + h - hy) / U), top=round((np.where(head[..., 3] > 60)[0].min() - hy) / U), box=box)
     return m
@@ -66,7 +72,8 @@ def make(cid, spec, O):
     from painter import layers
     specs = {cid: spec}; m = {}
     for v in ("34", "side"):
-        L, J = layers.draw(cid, v, 200, specs); m[v] = pictures(cid, v, L, J, O)
+        L, J = layers.draw(cid, v, 200, specs)
+        m[v] = pictures(cid, v, L, J, O, cartoon=bool(spec.get("cartoon_ink", False)))
     return m
 
 
